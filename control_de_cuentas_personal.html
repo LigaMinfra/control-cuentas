@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control de Cuentas y Cobros - COP / USD</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Top Navigation Header -->
+    <header class="bg-black text-white shadow-lg sticky top-0 z-40 border-b border-neutral-800">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <!-- Brand -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center shadow-md border border-yellow-300/40">
+                    <i class="fa-solid fa-scale-balanced text-black text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-extrabold tracking-tight leading-tight">Control de Cuentas</h1>
+                    <p class="text-[11px] text-neutral-400 font-medium">Cobros, Pagos y Saldos • COP / USD</p>
+                </div>
+            </div>
+
+            <!-- Mode Switcher Tabs -->
+            <nav class="flex bg-neutral-900 p-1 rounded-xl border border-neutral-800 w-full sm:w-auto items-center gap-1">
+                <button id="nav-client-btn" onclick="switchMainTab('client')" class="flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 bg-white text-black shadow-sm">
+                    <i class="fa-solid fa-magnifying-glass-dollar text-amber-500"></i>
+                    <span>Consulta Cliente</span>
+                </button>
+                <button id="nav-admin-btn" onclick="switchMainTab('admin')" class="flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 text-neutral-300 hover:text-white">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <span>Administrador</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- =================================================================== -->
+        <!-- VIEW 1: PORTAL DE CONSULTA PARA CLIENTES / DEUDORES                 -->
+        <!-- =================================================================== -->
+        <section id="view-client" class="space-y-6 animate-fade-in">
+            <!-- PIN Lookup Card -->
+            <div class="max-w-xl mx-auto bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+                <div class="bg-black px-6 py-5 text-white text-center">
+                    <div class="w-12 h-12 rounded-2xl bg-yellow-400/15 border border-yellow-400/30 flex items-center justify-center mx-auto mb-3">
+                        <i class="fa-solid fa-key text-yellow-400 text-xl"></i>
+                    </div>
+                    <h2 class="text-xl font-bold">Consulta tu Estado de Cuenta</h2>
+                    <p class="text-xs sm:text-sm text-neutral-300 mt-1">Ingresa tu código PIN de 4 dígitos para revisar tu saldo y relación de pagos en COP y USD.</p>
+                </div>
+
+                <form onsubmit="handlePinLookup(event)" class="p-6 space-y-4">
+                    <div>
+                        <label for="client-pin-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2 text-center">
+                            Código PIN de Acceso (4 Dígitos)
+                        </label>
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <input
+                                type="text"
+                                id="client-pin-input"
+                                maxlength="4"
+                                inputmode="numeric"
+                                pattern="[0-9]{4}"
+                                required
+                                placeholder="••••"
+                                class="flex-1 text-center text-2xl font-mono font-extrabold tracking-[0.5em] py-3 px-4 rounded-xl border-2 border-slate-300 focus:border-black focus:ring-4 focus:ring-black/10 outline-none transition-all text-black"
+                            >
+                            <button type="submit" class="bg-yellow-400 hover:bg-yellow-500 text-black font-extrabold px-6 py-3.5 rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 shrink-0">
+                                <i class="fa-solid fa-arrow-right-to-bracket"></i>
+                                <span>Consultar</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Demo Quick PIN Badges -->
+                    <div class="pt-3 border-t border-slate-100">
+                        <p class="text-[11px] text-slate-400 text-center mb-2">PINs de prueba rápida:</p>
+                        <div id="demo-pins-badges" class="flex flex-wrap items-center justify-center gap-2">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Client Result Statement Card (Hidden until valid PIN entered) -->
+            <div id="client-statement-container" class="hidden max-w-3xl mx-auto animate-fade-in">
+<!-- ... existing code ... -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- VIEW 2: PANEL DE ADMINISTRADOR                                      -->
+        <!-- =================================================================== -->
+        <section id="view-admin" class="hidden space-y-6 animate-fade-in">
+
+            <!-- Admin Password Gate -->
+            <div id="admin-login-gate" class="max-w-md mx-auto bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+                <div class="bg-black px-6 py-5 text-white text-center">
+                    <div class="w-12 h-12 rounded-2xl bg-yellow-400/20 border border-yellow-400/40 flex items-center justify-center mx-auto mb-3">
+                        <i class="fa-solid fa-lock text-yellow-400 text-xl"></i>
+                    </div>
+                    <h2 class="text-lg font-bold">Acceso de Administrador</h2>
+                    <p class="text-xs text-neutral-300 mt-1">Gestiona cuentas por cobrar (me deben) y cuentas por pagar (yo debo).</p>
+                </div>
+                <form onsubmit="handleAdminLogin(event)" class="p-6 space-y-4">
+                    <div>
+                        <label for="admin-password-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                            Contraseña
+                        </label>
+                        <input
+                            type="password"
+                            id="admin-password-input"
+                            required
+                            placeholder="Ingresa contraseña (admin123)"
+                            class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:border-black focus:ring-2 focus:ring-black/10 outline-none"
+                        >
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <button type="submit" class="flex-1 bg-black hover:bg-neutral-800 text-white font-semibold py-3 px-4 rounded-xl text-sm shadow-sm transition-all">
+                            Entrar al Panel
+                        </button>
+                        <button type="button" onclick="quickAdminLogin()" class="px-4 py-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-all">
+                            Acceso Demo
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Authenticated Admin Dashboard -->
+            <div id="admin-dashboard" class="hidden space-y-6">
+                <!-- Admin Top Bar -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:px-6 rounded-2xl shadow-xs border border-slate-200">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-black">Panel General Bimoneda</h2>
+                        <p class="text-xs text-slate-500">Control centralizado en Pesos (COP) y Dólares (USD)</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="openDebtorModal()" class="px-4 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-500 text-black text-xs font-extrabold shadow-sm transition-all flex items-center gap-1.5">
+                            <i class="fa-solid fa-user-plus"></i>
+                            <span>Registrar Cliente</span>
+                        </button>
+                        <button type="button" onclick="resetDemoData()" class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-all flex items-center gap-1.5">
+                            <i class="fa-solid fa-rotate"></i>
+                            <span>Restaurar Demo</span>
+                        </button>
+                        <button type="button" onclick="logoutAdmin()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-yellow-100 text-slate-700 hover:text-black text-xs font-semibold transition-all flex items-center gap-1.5">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                            <span>Salir</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Summary KPI Cards (Dual Currency) -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- KPI 1: Cuentas por Cobrar (Me deben) -->
+                    <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200 border-l-4 border-l-black">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+                                <i class="fa-solid fa-hand-holding-dollar text-black"></i>
+                                Total por Cobrar (Me deben)
+                            </span>
+                            <span id="kpi-receivable-count" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-neutral-100 text-black">
+                                0 con saldo
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 pt-1">
+                            <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                                <span class="text-[11px] font-semibold text-slate-500 block">Saldo COP</span>
+                                <span id="kpi-receivable-cop" class="text-lg sm:text-xl font-extrabold text-black">$ 0</span>
+                            </div>
+                            <div class="bg-neutral-100 p-3 rounded-xl border border-neutral-200">
+                                <span class="text-[11px] font-semibold text-neutral-700 block">Saldo USD</span>
+                                <span id="kpi-receivable-usd" class="text-lg sm:text-xl font-extrabold text-black">US$ 0.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- KPI 2: Cuentas por Pagar (Yo debo) -->
+                    <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200 border-l-4 border-l-yellow-400">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+                                <i class="fa-solid fa-file-invoice-dollar text-amber-500"></i>
+                                Total por Pagar (Yo debo)
+                            </span>
+                            <span id="kpi-payable-count" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-yellow-100 text-amber-900">
+                                0 pendientes
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 pt-1">
+                            <div class="bg-yellow-50/70 p-3 rounded-xl border border-yellow-200">
+                                <span class="text-[11px] font-semibold text-amber-800 block">Deuda COP</span>
+                                <span id="kpi-payable-cop" class="text-lg sm:text-xl font-extrabold text-amber-900">$ 0</span>
+                            </div>
+                            <div class="bg-neutral-100 p-3 rounded-xl border border-neutral-200">
+                                <span class="text-[11px] font-semibold text-neutral-700 block">Deuda USD</span>
+                                <span id="kpi-payable-usd" class="text-lg sm:text-xl font-extrabold text-black">US$ 0.00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Admin Sub-Navigation Container -->
+                <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
+                    <div class="flex border-b border-slate-200 px-2 sm:px-4 bg-slate-50/70">
+                        <button id="subtab-receivables-btn" onclick="switchAdminSubTab('receivables')" class="px-4 py-3 text-sm font-bold border-b-2 border-black text-black transition-all flex items-center gap-2">
+                            <i class="fa-solid fa-users"></i>
+                            <span>Cuentas por Cobrar (Me deben)</span>
+                        </button>
+                        <button id="subtab-payables-btn" onclick="switchAdminSubTab('payables')" class="px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-all flex items-center gap-2">
+                            <i class="fa-solid fa-receipt"></i>
+                            <span>Cuentas por Pagar (Yo debo)</span>
+                        </button>
+                    </div>
+
+                    <!-- ========================================================= -->
+                    <!-- SUB-TAB A: CUENTAS POR COBRAR (ME DEBEN)                  -->
+                    <!-- ========================================================= -->
+                    <div id="panel-receivables"></div>
+
+                    <!-- ========================================================= -->
+                    <!-- SUB-TAB B: CUENTAS POR PAGAR (YO DEBO)                    -->
+                    <!-- ========================================================= -->
+                    <div id="panel-payables" class="hidden"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 px-6 text-center text-xs text-slate-400">
+        Control de Cuentas y Cobros • Gestión Bimoneda COP / USD • Almacenamiento Local Seguro
+    </footer>
+
+    <!-- ======================================================================= -->
+    <!-- MODALS                                                                  -->
+    <!-- ======================================================================= -->
+    <!-- Modal: Agregar / Editar Deudor -->
+    <div id="modal-debtor" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full overflow-hidden animate-fade-in">
+            <div class="bg-black px-6 py-4 text-white flex items-center justify-between">
+                <h3 id="modal-debtor-title" class="font-bold text-base">Nuevo Deudor / Cliente</h3>
+                <button type="button" onclick="closeModal('modal-debtor')" class="text-neutral-300 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form onsubmit="saveDebtorForm(event)" class="p-6 space-y-4">
+                <input type="hidden" id="debtor-form-id">
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nombre Completo *</label>
+                    <input type="text" id="debtor-form-name" required placeholder="Ej. Carlos Mendoza" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-black outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Teléfono WhatsApp *</label>
+                        <input type="tel" id="debtor-form-phone" required placeholder="Ej. 584141234567" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-black outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Código PIN (4 dígitos) *</label>
+                        <div class="flex gap-1.5">
+                            <input type="text" id="debtor-form-pin" maxlength="4" pattern="[0-9]{4}" required placeholder="1234" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-mono font-bold text-center focus:border-black outline-none">
+                            <button type="button" onclick="generateRandomPinInput()" title="Generar PIN" class="px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-300">
+                                <i class="fa-solid fa-dice"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div id="debtor-initial-balances-group" class="grid grid-cols-2 gap-3 pt-1">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Saldo Inicial COP</label>
+                        <input type="number" id="debtor-form-init-cop" min="0" step="100" placeholder="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-black outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Saldo Inicial USD</label>
+                        <input type="number" id="debtor-form-init-usd" min="0" step="0.01" placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-black outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nota / Referencia</label>
+                    <input type="text" id="debtor-form-note" placeholder="Ej. Préstamo personal / Mercancía" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-black outline-none">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-debtor')" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50">Cancelar</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-black hover:bg-neutral-800 text-white text-xs font-bold shadow-sm">Guardar Deudor</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Registrar Movimiento (Cargo o Abono) a Deudor -->
+    <div id="modal-tx" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full overflow-hidden animate-fade-in">
+            <div class="bg-black px-6 py-4 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-base">Registrar Movimiento</h3>
+                    <p id="modal-tx-subtitle" class="text-xs text-neutral-300"></p>
+                </div>
+                <button type="button" onclick="closeModal('modal-tx')" class="text-neutral-300 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form onsubmit="saveTransactionForm(event)" class="p-6 space-y-4">
+                <input type="hidden" id="tx-debtor-id">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Tipo *</label>
+                        <select id="tx-type" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:border-black outline-none">
+                            <option value="charge">Cargo (+ Aumenta deuda)</option>
+                            <option value="payment">Abono (- Reduce deuda)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Moneda *</label>
+                        <select id="tx-currency" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:border-black outline-none">
+                            <option value="COP">COP (Pesos)</option>
+                            <option value="USD">USD (Dólares)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Monto *</label>
+                        <input type="number" id="tx-amount" required min="0.01" step="0.01" placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:border-black outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Fecha *</label>
+                        <input type="date" id="tx-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-black outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Concepto / Descripción *</label>
+                    <input type="text" id="tx-desc" required placeholder="Ej. Abono transferencia Bancolombia / Zelle" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-black outline-none">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-tx')" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50">Cancelar</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-500 text-black text-xs font-extrabold shadow-sm">Guardar Movimiento</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Agregar / Editar Cuenta por Pagar (Yo debo) -->
+    <div id="modal-payable" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full overflow-hidden animate-fade-in">
+            <div class="bg-yellow-400 px-6 py-4 text-black flex items-center justify-between">
+                <h3 id="modal-payable-title" class="font-extrabold text-base">Nueva Cuenta por Pagar (Yo debo)</h3>
+                <button type="button" onclick="closeModal('modal-payable')" class="text-neutral-800 hover:text-black">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form onsubmit="savePayableForm(event)" class="p-6 space-y-4">
+                <input type="hidden" id="payable-form-id">
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Acreedor / Proveedor *</label>
+                    <input type="text" id="payable-form-creditor" required placeholder="Ej. Distribuidora Norte / Banco" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-yellow-500 outline-none">
+                </div>
+                <div id="payable-initial-amounts-group" class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Deuda Inicial COP</label>
+                        <input type="number" id="payable-form-cop" min="0" step="100" placeholder="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-yellow-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Deuda Inicial USD</label>
+                        <input type="number" id="payable-form-usd" min="0" step="0.01" placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-yellow-500 outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Fecha Límite de Pago</label>
+                    <input type="date" id="payable-form-due" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-yellow-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Concepto / Notas</label>
+                    <input type="text" id="payable-form-note" placeholder="Ej. Factura #402 / Cuota mensual" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-yellow-500 outline-none">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-payable')" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50">Cancelar</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-500 text-black text-xs font-extrabold shadow-sm">Guardar Deuda</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Registrar Abono a Cuenta por Pagar -->
+    <div id="modal-payable-pay" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full overflow-hidden animate-fade-in">
+            <div class="bg-black px-6 py-4 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-base">Abonar a Cuenta por Pagar</h3>
+                    <p id="modal-payable-pay-subtitle" class="text-xs text-neutral-300"></p>
+                </div>
+                <button type="button" onclick="closeModal('modal-payable-pay')" class="text-neutral-300 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form onsubmit="savePayablePaymentForm(event)" class="p-6 space-y-4">
+                <input type="hidden" id="pay-payable-id">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Moneda *</label>
+                        <select id="pay-payable-currency" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:border-black outline-none">
+                            <option value="COP">COP (Pesos)</option>
+                            <option value="USD">USD (Dólares)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Monto Abonado *</label>
+                        <input type="number" id="pay-payable-amount" required min="0.01" step="0.01" placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:border-black outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Fecha *</label>
+                        <input type="date" id="pay-payable-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-black outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nota</label>
+                        <input type="text" id="pay-payable-note" placeholder="Ej. Pago parcial" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-black outline-none">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-payable-pay')" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50">Cancelar</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-black hover:bg-neutral-800 text-white text-xs font-bold shadow-sm">Registrar Pago</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Registrar Movimiento (Cargo o Abono) a Deudor -->
+    <div id="modal-tx" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full overflow-hidden animate-fade-in">
+            <div class="bg-[#0f172a] px-6 py-4 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-base">Registrar Movimiento</h3>
+                    <p id="modal-tx-subtitle" class="text-xs text-slate-300"></p>
+                </div>
+                <button type="button" onclick="closeModal('modal-tx')" class="text-slate-300 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form onsubmit="saveTransactionForm(event)" class="p-6 space-y-4">
+                <input type="hidden" id="tx-debtor-id">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Tipo *</label>
+                        <select id="tx-type" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:border-[#0f172a] outline-none">
+                            <option value="charge">Cargo (+ Aumenta deuda)</option>
+                            <option value="payment">Abono (- Reduce deuda)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Moneda *</label>
+                        <select id="tx-currency" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:border-[#0f172a] outline-none">
+                            <option value="COP">COP (Pesos)</option>
+                            <option value="USD">USD (Dólares)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Monto *</label>
+                        <input type="number" id="tx-amount" required min="0.01" step="0.01" placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:border-[#0f172a] outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Fecha *</label>
+                        <input type="date" id="tx-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-[#0f172a] outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Concepto / Descripción *</label>
+                    <input type="text" id="tx-desc" required placeholder="Ej. Abono transferencia Bancolombia / Zelle" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-[#0f172a] outline-none">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-tx')" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50">Cancelar</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#991b1b] hover:bg-[#7f1d1d] text-white text-xs font-bold shadow-sm">Guardar Movimiento</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Agregar / Editar Cuenta por Pagar (Yo debo) -->
+    <div id="modal-payable" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full overflow-hidden animate-fade-in">
+            <div class="bg-[#991b1b] px-6 py-4 text-white flex items-center justify-between">
+                <h3 id="modal-payable-title" class="font-bold text-base">Nueva Cuenta por Pagar (Yo debo)</h3>
+                <button type="button" onclick="closeModal('modal-payable')" class="text-red-200 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form onsubmit="savePayableForm(event)" class="p-6 space-y-4">
+                <input type="hidden" id="payable-form-id">
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Acreedor / Proveedor *</label>
+                    <input type="text" id="payable-form-creditor" required placeholder="Ej. Distribuidora Norte / Banco" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-[#991b1b] outline-none">
+                </div>
+                <div id="payable-initial-amounts-group" class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Deuda Inicial COP</label>
+                        <input type="number" id="payable-form-cop" min="0" step="100" placeholder="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-[#991b1b] outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Deuda Inicial USD</label>
+                        <input type="number" id="payable-form-usd" min="0" step="0.01" placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-[#991b1b] outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Fecha Límite de Pago</label>
+                    <input type="date" id="payable-form-due" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-[#991b1b] outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Concepto / Notas</label>
+                    <input type="text" id="payable-form-note" placeholder="Ej. Factura #402 / Cuota mensual" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-[#991b1b] outline-none">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-payable')" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50">Cancelar</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#991b1b] hover:bg-[#7f1d1d] text-white text-xs font-bold shadow-sm">Guardar Deuda</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Registrar Abono a Cuenta por Pagar -->
+    <div id="modal-payable-pay" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full overflow-hidden animate-fade-in">
+            <div class="bg-[#0f172a] px-6 py-4 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-base">Abonar a Cuenta por Pagar</h3>
+                    <p id="modal-payable-pay-subtitle" class="text-xs text-slate-300"></p>
+                </div>
+                <button type="button" onclick="closeModal('modal-payable-pay')" class="text-slate-300 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form onsubmit="savePayablePaymentForm(event)" class="p-6 space-y-4">
+                <input type="hidden" id="pay-payable-id">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Moneda *</label>
+                        <select id="pay-payable-currency" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:border-[#0f172a] outline-none">
+                            <option value="COP">COP (Pesos)</option>
+                            <option value="USD">USD (Dólares)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Monto Abonado *</label>
+                        <input type="number" id="pay-payable-amount" required min="0.01" step="0.01" placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:border-[#0f172a] outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Fecha *</label>
+                        <input type="date" id="pay-payable-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-[#0f172a] outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nota</label>
+                        <input type="text" id="pay-payable-note" placeholder="Ej. Pago parcial" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-[#0f172a] outline-none">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-payable-pay')" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50">Cancelar</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-white text-xs font-bold shadow-sm">Registrar Pago</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // =====================================================================
+        // 1. STATE, CONSTANTS & INITIAL SEED DATA (COP & USD)
+        // =====================================================================
+        const STORAGE_KEY_RECEIVABLES = 'ccc_receivables_v2_dual';
+        const STORAGE_KEY_PAYABLES = 'ccc_payables_v2_dual';
+        const ADMIN_PASS = 'admin123';
+
+        let receivables = [];
+        let payables = [];
+        let isAdminLoggedIn = false;
+        let currentClientRecord = null;
+        let clientCurrencyFilter = 'ALL';
+        let adminRecCurrencyFilter = 'ALL';
+        let adminPayCurrencyFilter = 'ALL';
+
+        function getTodayISO() {
+            return new Date().toISOString().split('T')[0];
+        }
+
+        function getDefaultSeedData() {
+            return {
+                receivables: [
+                    {
+                        id: 'deb-1',
+                        name: 'Carlos Andrés Mendoza',
+                        phone: '573001112233',
+                        pin: '1234',
+                        note: 'Préstamo personal y mercancía importada',
+                        transactions: [
+                            { id: 't1', date: '2026-11-10', type: 'charge', currency: 'COP', amount: 850000, desc: 'Préstamo inicial en efectivo' },
+                            { id: 't2', date: '2026-11-22', type: 'payment', currency: 'COP', amount: 350000, desc: 'Abono transferencia Nequi' },
+                            { id: 't3', date: '2026-11-28', type: 'charge', currency: 'USD', amount: 240, desc: 'Equipos electrónicos (USD)' },
+                            { id: 't4', date: '2026-12-03', type: 'payment', currency: 'USD', amount: 90, desc: 'Abono Zelle' }
+                        ]
+                    },
+                    {
+                        id: 'deb-2',
+                        name: 'Laura Sofía Gómez',
+                        phone: '573104445566',
+                        pin: '5678',
+                        note: 'Pedido catálogo noviembre',
+                        transactions: [
+                            { id: 't5', date: '2026-11-15', type: 'charge', currency: 'COP', amount: 1200000, desc: 'Factura #108 mercancía' },
+                            { id: 't6', date: '2026-12-01', type: 'payment', currency: 'COP', amount: 450000, desc: 'Primer abono Bancolombia' }
+                        ]
+                    },
+                    {
+                        id: 'deb-3',
+                        name: 'Jorge Eliécer Ruiz',
+                        phone: '573207778899',
+                        pin: '9012',
+                        note: 'Servicio técnico y repuestos',
+                        transactions: [
+                            { id: 't7', date: '2026-11-20', type: 'charge', currency: 'USD', amount: 320, desc: 'Repuestos importados USA' },
+                            { id: 't8', date: '2026-12-04', type: 'payment', currency: 'USD', amount: 120, desc: 'Abono en efectivo USD' }
+                        ]
+                    }
+                ],
+                payables: [
+                    {
+                        id: 'pay-1',
+                        creditor: 'Importadora TechGlobal SAS',
+                        dueDate: '2026-12-20',
+                        note: 'Lote accesorios diciembre',
+                        transactions: [
+                            { id: 'p1', date: '2026-11-25', type: 'charge', currency: 'USD', amount: 650, desc: 'Factura proveedor #884' },
+                            { id: 'p2', date: '2026-12-02', type: 'payment', currency: 'USD', amount: 250, desc: 'Anticipo transferencia' }
+                        ]
+                    },
+                    {
+                        id: 'pay-2',
+                        creditor: 'Distribuidora Nacional del Sur',
+                        dueDate: '2026-12-18',
+                        note: 'Crédito rotativo mercancía',
+                        transactions: [
+                            { id: 'p3', date: '2026-11-18', type: 'charge', currency: 'COP', amount: 1800000, desc: 'Pedido mayorista #312' },
+                            { id: 'p4', date: '2026-12-01', type: 'payment', currency: 'COP', amount: 600000, desc: 'Abono PSE' }
+                        ]
+                    }
+                ]
+            };
+        }
+
+        // =====================================================================
+        // 2. CURRENCY & CALCULATION HELPERS
+        // =====================================================================
+        function formatCurrency(amount, currency) {
+            const val = Number(amount) || 0;
+            if (currency === 'USD') {
+                return 'US$ ' + val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+            return '$ ' + Math.round(val).toLocaleString('es-CO');
+        }
+
+        function computeSummary(transactions) {
+            const res = {
+                COP: { charges: 0, payments: 0, balance: 0 },
+                USD: { charges: 0, payments: 0, balance: 0 }
+            };
+            (transactions || []).forEach(tx => {
+                const cur = tx.currency === 'USD' ? 'USD' : 'COP';
+                const amt = Number(tx.amount) || 0;
+                if (tx.type === 'charge') {
+                    res[cur].charges += amt;
+                    res[cur].balance += amt;
+                } else {
+                    res[cur].payments += amt;
+                    res[cur].balance -= amt;
+                }
+            });
+            return res;
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const colors = {
+                success: 'bg-emerald-900 text-white border-emerald-700',
+                error: 'bg-yellow-400 text-black border-yellow-500 font-bold',
+                info: 'bg-black text-white border-neutral-800'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                info: 'fa-circle-info'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium animate-fade-in ${colors[type] || colors.info}`;
+            el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${message}</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.25s';
+                setTimeout(() => el.remove(), 260);
+            }, 3200);
+        }
+
+        // =====================================================================
+        // 3. LOCAL STORAGE & DATA MIGRATION
+        // =====================================================================
+        function loadData() {
+            try {
+                const rawRec = localStorage.getItem(STORAGE_KEY_RECEIVABLES);
+                const rawPay = localStorage.getItem(STORAGE_KEY_PAYABLES);
+
+                if (rawRec && rawPay) {
+                    receivables = JSON.parse(rawRec);
+                    payables = JSON.parse(rawPay);
+                } else {
+                    const seed = getDefaultSeedData();
+                    receivables = seed.receivables;
+                    payables = seed.payables;
+                    saveData();
+                }
+
+                // Normalize legacy single-currency items if any
+                receivables.forEach(r => {
+                    (r.transactions || []).forEach(t => {
+                        if (!t.currency) t.currency = 'COP';
+                    });
+                });
+                payables.forEach(p => {
+                    if (!Array.isArray(p.transactions)) {
+                        p.transactions = [];
+                        if (p.amount) {
+                            p.transactions.push({
+                                id: 'mig-' + Date.now(),
+                                date: getTodayISO(),
+                                type: 'charge',
+                                currency: p.currency || 'COP',
+                                amount: Number(p.amount) || 0,
+                                desc: p.note || 'Saldo inicial'
+                            });
+                        }
+                    }
+                    p.transactions.forEach(t => {
+                        if (!t.currency) t.currency = 'COP';
+                    });
+                });
+            } catch (err) {
+                console.error('Error cargando datos:', err);
+                const seed = getDefaultSeedData();
+                receivables = seed.receivables;
+                payables = seed.payables;
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY_RECEIVABLES, JSON.stringify(receivables));
+                localStorage.setItem(STORAGE_KEY_PAYABLES, JSON.stringify(payables));
+            } catch (err) {
+                console.error('Error guardando en localStorage:', err);
+            }
+        }
+
+        function resetDemoData() {
+            const seed = getDefaultSeedData();
+            receivables = seed.receivables;
+            payables = seed.payables;
+            saveData();
+            renderDemoPinBadges();
+            renderAdminDashboard();
+            showToast('Datos de demostración restaurados correctamente.', 'success');
+        }
+
+        // =====================================================================
+        // 4. NAVIGATION & MODALS
+        // =====================================================================
+        function switchMainTab(tab) {
+            const viewClient = document.getElementById('view-client');
+            const viewAdmin = document.getElementById('view-admin');
+            const btnClient = document.getElementById('nav-client-btn');
+            const btnAdmin = document.getElementById('nav-admin-btn');
+
+            if (!viewClient || !viewAdmin || !btnClient || !btnAdmin) return;
+
+            if (tab === 'client') {
+                viewClient.classList.remove('hidden');
+                viewAdmin.classList.add('hidden');
+                btnClient.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 bg-white text-black shadow-sm';
+                btnAdmin.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 text-neutral-300 hover:text-white';
+            } else {
+                viewClient.classList.add('hidden');
+                viewAdmin.classList.remove('hidden');
+                btnAdmin.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 bg-white text-black shadow-sm';
+                btnClient.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 text-neutral-300 hover:text-white';
+                updateAdminAuthUI();
+            }
+        }
+
+        function switchAdminSubTab(subtab) {
+            const recPanel = document.getElementById('panel-receivables');
+            const payPanel = document.getElementById('panel-payables');
+            const recBtn = document.getElementById('subtab-receivables-btn');
+            const payBtn = document.getElementById('subtab-payables-btn');
+
+            if (!recPanel || !payPanel || !recBtn || !payBtn) return;
+
+            if (subtab === 'receivables') {
+                recPanel.classList.remove('hidden');
+                payPanel.classList.add('hidden');
+                recBtn.className = 'px-4 py-3 text-sm font-bold border-b-2 border-black text-black transition-all flex items-center gap-2';
+                payBtn.className = 'px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-all flex items-center gap-2';
+            } else {
+                recPanel.classList.add('hidden');
+                payPanel.classList.remove('hidden');
+                payBtn.className = 'px-4 py-3 text-sm font-bold border-b-2 border-yellow-500 text-black transition-all flex items-center gap-2';
+                recBtn.className = 'px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-all flex items-center gap-2';
+            }
+        }
+
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            if (modal) modal.classList.add('hidden');
+        }
+
+        // =====================================================================
+        // 5. CLIENT PORTAL LOGIC (PIN LOOKUP & DUAL CURRENCY STATEMENT)
+        // =====================================================================
+        function renderDemoPinBadges() {
+            const container = document.getElementById('demo-pins-badges');
+            if (!container) return;
+            container.innerHTML = '';
+            receivables.slice(0, 5).forEach(deb => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => {
+                    const input = document.getElementById('client-pin-input');
+                    if (input) input.value = deb.pin;
+                    lookupByPin(deb.pin);
+                };
+                btn.className = 'px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition-all border border-slate-200 flex items-center gap-1.5';
+                btn.innerHTML = `<span class="font-mono font-bold text-black">${deb.pin}</span> <span class="text-slate-400">•</span> <span class="truncate max-w-[110px]">${deb.name.split(' ')[0]}</span>`;
+                container.appendChild(btn);
+            });
+        }
+
+        function handlePinLookup(event) {
+            event.preventDefault();
+            const input = document.getElementById('client-pin-input');
+            const pin = input ? input.value.trim() : '';
+            lookupByPin(pin);
+        }
+
+        function lookupByPin(pin) {
+            const record = receivables.find(r => r.pin === pin);
+            const container = document.getElementById('client-statement-container');
+            if (!record) {
+                showToast('PIN no encontrado. Verifica tu código de 4 dígitos.', 'error');
+                if (container) container.classList.add('hidden');
+                currentClientRecord = null;
+                return;
+            }
+            currentClientRecord = record;
+            clientCurrencyFilter = 'ALL';
+            renderClientStatement();
+            if (container) {
+                container.classList.remove('hidden');
+                container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        function setClientCurrencyFilter(filter) {
+            clientCurrencyFilter = filter;
+            renderClientStatement();
+        }
+
+        function renderClientStatement() {
+            const container = document.getElementById('client-statement-container');
+            if (!container || !currentClientRecord) return;
+
+            const summary = computeSummary(currentClientRecord.transactions);
+            const filteredTxs = (currentClientRecord.transactions || [])
+                .filter(tx => clientCurrencyFilter === 'ALL' || tx.currency === clientCurrencyFilter)
+                .slice()
+                .sort((a, b) => b.date.localeCompare(a.date));
+
+            const rowsHtml = filteredTxs.length === 0
+                ? `<tr><td colspan="4" class="py-8 text-center text-slate-400 text-xs">No hay movimientos registrados en esta moneda.</td></tr>`
+                : filteredTxs.map(tx => {
+                    const isCharge = tx.type === 'charge';
+                    const badgeClass = isCharge ? 'bg-yellow-100 text-amber-900 border-yellow-300' : 'bg-emerald-50 text-emerald-800 border-emerald-200';
+                    const curBadge = tx.currency === 'USD' ? 'bg-neutral-900 text-white border-black' : 'bg-slate-100 text-slate-700 border-slate-200';
+                    return `
+                        <tr class="border-b border-slate-100 hover:bg-slate-50/70 transition-colors">
+                            <td class="py-3 px-4 text-xs text-slate-500 font-mono whitespace-nowrap">${tx.date}</td>
+                            <td class="py-3 px-4 text-xs sm:text-sm text-slate-800 font-medium">${tx.desc}</td>
+                            <td class="py-3 px-4 whitespace-nowrap">
+                                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${badgeClass}">${isCharge ? 'Cargo' : 'Abono'}</span>
+                                <span class="ml-1 px-2 py-0.5 rounded-md text-[11px] font-bold border ${curBadge}">${tx.currency}</span>
+                            </td>
+                            <td class="py-3 px-4 text-right font-bold text-xs sm:text-sm whitespace-nowrap ${isCharge ? 'text-amber-800' : 'text-emerald-700'}">
+                                ${isCharge ? '+' : '-'} ${formatCurrency(tx.amount, tx.currency)}
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+            container.innerHTML = `
+                <div class="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+                    <div class="bg-black px-6 py-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <span class="text-[11px] uppercase tracking-wider text-yellow-400 font-bold">Estado de Cuenta Individual</span>
+                            <h3 class="text-xl font-extrabold mt-0.5">${currentClientRecord.name}</h3>
+                            <p class="text-xs text-neutral-300 mt-0.5">${currentClientRecord.note || 'Cuenta activa'}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-3 py-1 rounded-lg bg-white/10 border border-white/15 font-mono text-xs font-bold">PIN: ${currentClientRecord.pin}</span>
+                        </div>
+                    </div>
+
+                    <!-- Dual Currency Balance Cards -->
+                    <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50/70 border-b border-slate-200">
+                        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs font-bold uppercase text-slate-500">Saldo Actual COP</span>
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">Pesos</span>
+                            </div>
+                            <div class="text-2xl font-extrabold ${summary.COP.balance > 0 ? 'text-amber-700' : 'text-emerald-700'}">
+                                ${formatCurrency(summary.COP.balance, 'COP')}
+                            </div>
+                            <div class="mt-2 pt-2 border-t border-slate-100 flex justify-between text-[11px] text-slate-500">
+                                <span>Cargos: <strong class="text-slate-700">${formatCurrency(summary.COP.charges, 'COP')}</strong></span>
+                                <span>Abonos: <strong class="text-emerald-700">${formatCurrency(summary.COP.payments, 'COP')}</strong></span>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-4 rounded-xl border border-neutral-300 shadow-2xs">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs font-bold uppercase text-black">Saldo Actual USD</span>
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-black text-white">Dólares</span>
+                            </div>
+                            <div class="text-2xl font-extrabold ${summary.USD.balance > 0 ? 'text-amber-700' : 'text-emerald-700'}">
+                                ${formatCurrency(summary.USD.balance, 'USD')}
+                            </div>
+                            <div class="mt-2 pt-2 border-t border-slate-100 flex justify-between text-[11px] text-slate-500">
+                                <span>Cargos: <strong class="text-slate-700">${formatCurrency(summary.USD.charges, 'USD')}</strong></span>
+                                <span>Abonos: <strong class="text-emerald-700">${formatCurrency(summary.USD.payments, 'USD')}</strong></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Filter & Export Toolbar -->
+                    <div class="px-6 py-3.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="setClientCurrencyFilter('ALL')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${clientCurrencyFilter === 'ALL' ? 'bg-black text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">Todas</button>
+                            <button type="button" onclick="setClientCurrencyFilter('COP')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${clientCurrencyFilter === 'COP' ? 'bg-black text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">COP</button>
+                            <button type="button" onclick="setClientCurrencyFilter('USD')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${clientCurrencyFilter === 'USD' ? 'bg-black text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">USD</button>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="shareWhatsAppDebtor('${currentClientRecord.id}')" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-all">
+                                <i class="fa-brands fa-whatsapp text-sm"></i>
+                                <span>Recordatorio WhatsApp</span>
+                            </button>
+                            <button type="button" onclick="copyClientStatementText()" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5">
+                                <i class="fa-regular fa-copy"></i>
+                                <span>Copiar Resumen</span>
+                            </button>
+                            <button type="button" onclick="downloadClientStatementTxt()" class="px-3 py-1.5 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-semibold flex items-center gap-1.5">
+                                <i class="fa-solid fa-download"></i>
+                                <span>Descargar TXT</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Movements Table -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                                    <th class="py-3 px-4">Fecha</th>
+                                    <th class="py-3 px-4">Concepto</th>
+                                    <th class="py-3 px-4">Tipo / Moneda</th>
+                                    <th class="py-3 px-4 text-right">Monto</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${rowsHtml}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function buildClientSummaryText(record) {
+            const sum = computeSummary(record.transactions);
+            let txt = `ESTADO DE CUENTA - ${record.name.toUpperCase()}\n`;
+            txt += `PIN de Consulta: ${record.pin}\n`;
+            txt += `----------------------------------------\n`;
+            txt += `Saldo Pendiente COP: ${formatCurrency(sum.COP.balance, 'COP')}\n`;
+            txt += `Saldo Pendiente USD: ${formatCurrency(sum.USD.balance, 'USD')}\n`;
+            txt += `----------------------------------------\n`;
+            txt += `RELACIÓN DE MOVIMIENTOS:\n`;
+            (record.transactions || []).forEach(t => {
+                const sign = t.type === 'charge' ? '+' : '-';
+                txt += `[${t.date}] (${t.currency}) ${t.desc}: ${sign}${formatCurrency(t.amount, t.currency)}\n`;
+            });
+            return txt;
+        }
+
+        function copyClientStatementText() {
+            if (!currentClientRecord) return;
+            const text = buildClientSummaryText(currentClientRecord);
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('Resumen copiado al portapapeles.', 'success');
+            } catch (e) {
+                showToast('No se pudo copiar el resumen.', 'error');
+            }
+            ta.remove();
+        }
+
+        function downloadClientStatementTxt() {
+            if (!currentClientRecord) return;
+            const text = buildClientSummaryText(currentClientRecord);
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Estado_Cuenta_${currentClientRecord.name.replace(/\s+/g, '_')}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // =====================================================================
+        // 6. ADMIN AUTH & DASHBOARD RENDERING
+        // =====================================================================
+        function handleAdminLogin(event) {
+            event.preventDefault();
+            const passInput = document.getElementById('admin-password-input');
+            const val = passInput ? passInput.value : '';
+            if (val === ADMIN_PASS) {
+                isAdminLoggedIn = true;
+                if (passInput) passInput.value = '';
+                updateAdminAuthUI();
+                showToast('Bienvenido al panel de administración.', 'success');
+            } else {
+                showToast('Contraseña incorrecta. Prueba con admin123.', 'error');
+            }
+        }
+
+        function quickAdminLogin() {
+            isAdminLoggedIn = true;
+            updateAdminAuthUI();
+            showToast('Acceso demo activado.', 'success');
+        }
+
+        function logoutAdmin() {
+            isAdminLoggedIn = false;
+            updateAdminAuthUI();
+            showToast('Sesión de administrador cerrada.', 'info');
+        }
+
+        function updateAdminAuthUI() {
+            const gate = document.getElementById('admin-login-gate');
+            const dash = document.getElementById('admin-dashboard');
+            if (!gate || !dash) return;
+            if (isAdminLoggedIn) {
+                gate.classList.add('hidden');
+                dash.classList.remove('hidden');
+                renderAdminDashboard();
+            } else {
+                gate.classList.remove('hidden');
+                dash.classList.add('hidden');
+            }
+        }
+
+        function renderAdminDashboard() {
+            let totalRecCOP = 0;
+            let totalRecUSD = 0;
+            let activeDebtors = 0;
+
+            receivables.forEach(r => {
+                const s = computeSummary(r.transactions);
+                if (s.COP.balance > 0) totalRecCOP += s.COP.balance;
+                if (s.USD.balance > 0) totalRecUSD += s.USD.balance;
+                if (s.COP.balance > 0 || s.USD.balance > 0) activeDebtors++;
+            });
+
+            let totalPayCOP = 0;
+            let totalPayUSD = 0;
+            let activePayables = 0;
+
+            payables.forEach(p => {
+                const s = computeSummary(p.transactions);
+                if (s.COP.balance > 0) totalPayCOP += s.COP.balance;
+                if (s.USD.balance > 0) totalPayUSD += s.USD.balance;
+                if (s.COP.balance > 0 || s.USD.balance > 0) activePayables++;
+            });
+
+            const elRecCop = document.getElementById('kpi-receivable-cop');
+            const elRecUsd = document.getElementById('kpi-receivable-usd');
+            const elRecCnt = document.getElementById('kpi-receivable-count');
+            const elPayCop = document.getElementById('kpi-payable-cop');
+            const elPayUsd = document.getElementById('kpi-payable-usd');
+            const elPayCnt = document.getElementById('kpi-payable-count');
+
+            if (elRecCop) elRecCop.textContent = formatCurrency(totalRecCOP, 'COP');
+            if (elRecUsd) elRecUsd.textContent = formatCurrency(totalRecUSD, 'USD');
+            if (elRecCnt) elRecCnt.textContent = `${activeDebtors} con saldo`;
+
+            if (elPayCop) elPayCop.textContent = formatCurrency(totalPayCOP, 'COP');
+            if (elPayUsd) elPayUsd.textContent = formatCurrency(totalPayUSD, 'USD');
+            if (elPayCnt) elPayCnt.textContent = `${activePayables} pendientes`;
+
+            renderReceivablesPanel();
+            renderPayablesPanel();
+        }
+
+        // =====================================================================
+        // 7. ADMIN: CUENTAS POR COBRAR (ME DEBEN)
+        // =====================================================================
+        function setAdminRecFilter(filter) {
+            adminRecCurrencyFilter = filter;
+            renderReceivablesPanel();
+        }
+
+        function renderReceivablesPanel() {
+            const container = document.getElementById('panel-receivables');
+            if (!container) return;
+
+            const filtered = receivables.filter(r => {
+                const s = computeSummary(r.transactions);
+                if (adminRecCurrencyFilter === 'COP') return s.COP.balance > 0;
+                if (adminRecCurrencyFilter === 'USD') return s.USD.balance > 0;
+                return true;
+            });
+
+            const cardsHtml = filtered.length === 0
+                ? `<div class="p-8 text-center text-slate-400 text-sm">No hay cuentas por cobrar que coincidan con el filtro.</div>`
+                : filtered.map(r => {
+                    const s = computeSummary(r.transactions);
+                    const recentTxs = (r.transactions || []).slice().sort((a, b) => b.date.localeCompare(a.date));
+                    const txListHtml = recentTxs.map(t => {
+                        const isCharge = t.type === 'charge';
+                        return `
+                            <div class="flex items-center justify-between py-2 px-3 rounded-lg bg-slate-50 border border-slate-100 text-xs">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="font-mono text-[11px] text-slate-400">${t.date}</span>
+                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${isCharge ? 'bg-yellow-100 text-amber-900' : 'bg-emerald-100 text-emerald-800'}">${isCharge ? 'Cargo' : 'Abono'}</span>
+                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${t.currency === 'USD' ? 'bg-black text-white' : 'bg-slate-200 text-slate-700'}">${t.currency}</span>
+                                    <span class="truncate text-slate-700 font-medium">${t.desc}</span>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0 ml-2">
+                                    <span class="font-bold ${isCharge ? 'text-amber-800' : 'text-emerald-700'}">${isCharge ? '+' : '-'}${formatCurrency(t.amount, t.currency)}</span>
+                                    <button type="button" onclick="deleteDebtorTx('${r.id}', '${t.id}')" title="Eliminar movimiento" class="text-slate-400 hover:text-amber-700 p-1">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+
+                    return `
+                        <div class="p-5 border-b border-slate-200 last:border-b-0 hover:bg-slate-50/40 transition-colors">
+                            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                                <div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <h4 class="font-extrabold text-base text-black">${r.name}</h4>
+                                        <span class="px-2.5 py-0.5 rounded-md bg-black text-white font-mono text-xs font-bold">PIN: ${r.pin}</span>
+                                        ${r.phone ? `<span class="text-xs text-slate-500"><i class="fa-brands fa-whatsapp text-emerald-600"></i> ${r.phone}</span>` : ''}
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-1">${r.note || 'Sin notas adicionales'}</p>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <div class="px-3.5 py-2 rounded-xl bg-slate-100 border border-slate-200">
+                                        <span class="block text-[10px] font-bold uppercase text-slate-500">Saldo COP</span>
+                                        <span class="font-extrabold text-sm ${s.COP.balance > 0 ? 'text-black' : 'text-emerald-700'}">${formatCurrency(s.COP.balance, 'COP')}</span>
+                                    </div>
+                                    <div class="px-3.5 py-2 rounded-xl bg-neutral-100 border border-neutral-300">
+                                        <span class="block text-[10px] font-bold uppercase text-neutral-700">Saldo USD</span>
+                                        <span class="font-extrabold text-sm ${s.USD.balance > 0 ? 'text-black' : 'text-emerald-700'}">${formatCurrency(s.USD.balance, 'USD')}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="mt-4 flex flex-wrap items-center gap-2">
+                                <button type="button" onclick="openTxModal('${r.id}')" class="px-3.5 py-2 rounded-xl bg-black hover:bg-neutral-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs">
+                                    <i class="fa-solid fa-plus"></i>
+                                    <span>Cargo / Abono</span>
+                                </button>
+                                <button type="button" onclick="shareWhatsAppDebtor('${r.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs">
+                                    <i class="fa-brands fa-whatsapp"></i>
+                                    <span>Enviar Estado</span>
+                                </button>
+                                <button type="button" onclick="openDebtorModal('${r.id}')" class="px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1.5">
+                                    <i class="fa-solid fa-pen"></i>
+                                    <span>Editar</span>
+                                </button>
+                                <button type="button" onclick="deleteDebtor('${r.id}')" class="px-3 py-2 rounded-xl border border-yellow-300 hover:bg-yellow-50 text-amber-800 text-xs font-semibold flex items-center gap-1.5 ml-auto">
+                                    <i class="fa-solid fa-trash"></i>
+                                    <span>Eliminar</span>
+                                </button>
+                            </div>
+
+                            <!-- Movement History Accordion / List -->
+                            <details class="mt-3 group">
+                                <summary class="cursor-pointer text-xs font-semibold text-slate-500 hover:text-black select-none">
+                                    Ver historial de movimientos (${recentTxs.length})
+                                </summary>
+                                <div class="mt-2 space-y-1.5">
+                                    ${txListHtml || '<p class="text-xs text-slate-400">Sin movimientos registrados.</p>'}
+                                </div>
+                            </details>
+                        </div>
+                    `;
+                }).join('');
+
+            container.innerHTML = `
+                <div class="p-4 sm:px-6 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" onclick="setAdminRecFilter('ALL')" class="px-3 py-1.5 rounded-lg text-xs font-bold ${adminRecCurrencyFilter === 'ALL' ? 'bg-black text-white' : 'bg-white border border-slate-300 text-slate-600'}">Todos (${receivables.length})</button>
+                        <button type="button" onclick="setAdminRecFilter('COP')" class="px-3 py-1.5 rounded-lg text-xs font-bold ${adminRecCurrencyFilter === 'COP' ? 'bg-black text-white' : 'bg-white border border-slate-300 text-slate-600'}">Con saldo COP</button>
+                        <button type="button" onclick="setAdminRecFilter('USD')" class="px-3 py-1.5 rounded-lg text-xs font-bold ${adminRecCurrencyFilter === 'USD' ? 'bg-black text-white' : 'bg-white border border-slate-300 text-slate-600'}">Con saldo USD</button>
+                    </div>
+                    <button type="button" onclick="openDebtorModal()" class="px-4 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-500 text-black text-xs font-extrabold shadow-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-user-plus"></i>
+                        <span>Registrar Cliente</span>
+                    </button>
+                </div>
+                <div>${cardsHtml}</div>
+            `;
+        }
+
+        function generateRandomPinInput() {
+            let pin;
+            do {
+                pin = Math.floor(1000 + Math.random() * 9000).toString();
+            } while (receivables.some(r => r.pin === pin));
+            const input = document.getElementById('debtor-form-pin');
+            if (input) input.value = pin;
+        }
+
+        function openDebtorModal(debtorId = null) {
+            const title = document.getElementById('modal-debtor-title');
+            const idInput = document.getElementById('debtor-form-id');
+            const nameInput = document.getElementById('debtor-form-name');
+            const phoneInput = document.getElementById('debtor-form-phone');
+            const pinInput = document.getElementById('debtor-form-pin');
+            const noteInput = document.getElementById('debtor-form-note');
+            const initGroup = document.getElementById('debtor-initial-balances-group');
+
+            if (debtorId) {
+                const deb = receivables.find(r => r.id === debtorId);
+                if (!deb) return;
+                title.textContent = 'Editar Deudor';
+                idInput.value = deb.id;
+                nameInput.value = deb.name;
+                phoneInput.value = deb.phone || '';
+                pinInput.value = deb.pin;
+                noteInput.value = deb.note || '';
+                initGroup.classList.add('hidden');
+            } else {
+                title.textContent = 'Nuevo Deudor / Cliente';
+                idInput.value = '';
+                nameInput.value = '';
+                phoneInput.value = '';
+                noteInput.value = '';
+                document.getElementById('debtor-form-init-cop').value = '';
+                document.getElementById('debtor-form-init-usd').value = '';
+                initGroup.classList.remove('hidden');
+                generateRandomPinInput();
+            }
+            openModal('modal-debtor');
+        }
+
+        function saveDebtorForm(event) {
+            event.preventDefault();
+            const id = document.getElementById('debtor-form-id').value;
+            const name = document.getElementById('debtor-form-name').value.trim();
+            const phone = document.getElementById('debtor-form-phone').value.trim();
+            const pin = document.getElementById('debtor-form-pin').value.trim();
+            const note = document.getElementById('debtor-form-note').value.trim();
+
+            if (!/^\d{4}$/.test(pin)) {
+                showToast('El PIN debe tener exactamente 4 dígitos numéricos.', 'error');
+                return;
+            }
+            const duplicatePin = receivables.find(r => r.pin === pin && r.id !== id);
+            if (duplicatePin) {
+                showToast(`El PIN ${pin} ya está asignado a ${duplicatePin.name}.`, 'error');
+                return;
+            }
+
+            if (id) {
+                const deb = receivables.find(r => r.id === id);
+                if (deb) {
+                    deb.name = name;
+                    deb.phone = phone;
+                    deb.pin = pin;
+                    deb.note = note;
+                }
+                showToast('Deudor actualizado.', 'success');
+            } else {
+                const initCop = Number(document.getElementById('debtor-form-init-cop').value) || 0;
+                const initUsd = Number(document.getElementById('debtor-form-init-usd').value) || 0;
+                const transactions = [];
+                if (initCop > 0) {
+                    transactions.push({
+                        id: 'tx-' + Date.now() + '-1',
+                        date: getTodayISO(),
+                        type: 'charge',
+                        currency: 'COP',
+                        amount: initCop,
+                        desc: 'Saldo inicial COP'
+                    });
+                }
+                if (initUsd > 0) {
+                    transactions.push({
+                        id: 'tx-' + Date.now() + '-2',
+                        date: getTodayISO(),
+                        type: 'charge',
+                        currency: 'USD',
+                        amount: initUsd,
+                        desc: 'Saldo inicial USD'
+                    });
+                }
+                receivables.unshift({
+                    id: 'deb-' + Date.now(),
+                    name,
+                    phone,
+                    pin,
+                    note,
+                    transactions
+                });
+                showToast(`Deudor ${name} creado con PIN ${pin}.`, 'success');
+            }
+
+            saveData();
+            renderDemoPinBadges();
+            if (isAdminLoggedIn) {
+                renderAdminDashboard();
+            }
+            closeModal('modal-debtor');
+        }
+
+        function openTxModal(debtorId) {
+            const deb = receivables.find(r => r.id === debtorId);
+            if (!deb) return;
+            document.getElementById('tx-debtor-id').value = deb.id;
+            document.getElementById('modal-tx-subtitle').textContent = `Cliente: ${deb.name} (PIN: ${deb.pin})`;
+            document.getElementById('tx-type').value = 'payment';
+            document.getElementById('tx-currency').value = 'COP';
+            document.getElementById('tx-amount').value = '';
+            document.getElementById('tx-date').value = getTodayISO();
+            document.getElementById('tx-desc').value = '';
+            openModal('modal-tx');
+        }
+
+        function saveTransactionForm(event) {
+            event.preventDefault();
+            const debtorId = document.getElementById('tx-debtor-id').value;
+            const type = document.getElementById('tx-type').value;
+            const currency = document.getElementById('tx-currency').value;
+            const amount = Number(document.getElementById('tx-amount').value);
+            const date = document.getElementById('tx-date').value;
+            const desc = document.getElementById('tx-desc').value.trim();
+
+            const deb = receivables.find(r => r.id === debtorId);
+            if (!deb || amount <= 0) return;
+
+            deb.transactions.push({
+                id: 'tx-' + Date.now(),
+                date,
+                type,
+                currency,
+                amount,
+                desc
+            });
+
+            saveData();
+            renderAdminDashboard();
+            if (currentClientRecord && currentClientRecord.id === deb.id) {
+                renderClientStatement();
+            }
+            closeModal('modal-tx');
+            showToast('Movimiento registrado correctamente.', 'success');
+        }
+
+        function deleteDebtorTx(debtorId, txId) {
+            const deb = receivables.find(r => r.id === debtorId);
+            if (!deb) return;
+            deb.transactions = deb.transactions.filter(t => t.id !== txId);
+            saveData();
+            renderAdminDashboard();
+            if (currentClientRecord && currentClientRecord.id === deb.id) {
+                renderClientStatement();
+            }
+            showToast('Movimiento eliminado.', 'info');
+        }
+
+        function deleteDebtor(debtorId) {
+            receivables = receivables.filter(r => r.id !== debtorId);
+            saveData();
+            renderDemoPinBadges();
+            renderAdminDashboard();
+            showToast('Deudor eliminado del listado.', 'info');
+        }
+
+        function shareWhatsAppDebtor(debtorId) {
+            const deb = receivables.find(r => r.id === debtorId);
+            if (!deb) return;
+            const s = computeSummary(deb.transactions);
+            const baseUrl = window.location.href.split('?')[0];
+            const msg = `Hola *${deb.name}*, te enviamos un recordatorio cordial de tu estado de cuenta pendiente:\n• Saldo COP: *${formatCurrency(s.COP.balance, 'COP')}*\n• Saldo USD: *${formatCurrency(s.USD.balance, 'USD')}*\n• Tu PIN de consulta es: *${deb.pin}*\nRevisa tu relación de pagos aquí: ${baseUrl}?pin=${deb.pin}`;
+            const cleanPhone = (deb.phone || '').replace(/\D/g, '');
+            const waUrl = cleanPhone
+                ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`
+                : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+            window.open(waUrl, '_blank');
+        }
+
+        // =====================================================================
+        // 8. ADMIN: CUENTAS POR PAGAR (YO DEBO)
+        // =====================================================================
+        function setAdminPayFilter(filter) {
+            adminPayCurrencyFilter = filter;
+            renderPayablesPanel();
+        }
+
+        function renderPayablesPanel() {
+            const container = document.getElementById('panel-payables');
+            if (!container) return;
+
+            const filtered = payables.filter(p => {
+                const s = computeSummary(p.transactions);
+                if (adminPayCurrencyFilter === 'COP') return s.COP.balance > 0;
+                if (adminPayCurrencyFilter === 'USD') return s.USD.balance > 0;
+                return true;
+            });
+
+            const cardsHtml = filtered.length === 0
+                ? `<div class="p-8 text-center text-slate-400 text-sm">No tienes cuentas por pagar registradas en este filtro.</div>`
+                : filtered.map(p => {
+                    const s = computeSummary(p.transactions);
+                    const txs = (p.transactions || []).slice().sort((a, b) => b.date.localeCompare(a.date));
+                    const txHtml = txs.map(t => {
+                        const isCharge = t.type === 'charge';
+                        return `
+                            <div class="flex items-center justify-between py-2 px-3 rounded-lg bg-slate-50 border border-slate-100 text-xs">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="font-mono text-[11px] text-slate-400">${t.date}</span>
+                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${isCharge ? 'bg-yellow-100 text-amber-900' : 'bg-emerald-100 text-emerald-800'}">${isCharge ? 'Deuda' : 'Abono'}</span>
+                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${t.currency === 'USD' ? 'bg-black text-white' : 'bg-slate-200 text-slate-700'}">${t.currency}</span>
+                                    <span class="truncate text-slate-700 font-medium">${t.desc}</span>
+                                </div>
+                                <span class="font-bold shrink-0 ml-2 ${isCharge ? 'text-amber-800' : 'text-emerald-700'}">${isCharge ? '+' : '-'}${formatCurrency(t.amount, t.currency)}</span>
+                            </div>
+                        `;
+                    }).join('');
+
+                    return `
+                        <div class="p-5 border-b border-slate-200 last:border-b-0 hover:bg-slate-50/40 transition-colors">
+                            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                                <div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <h4 class="font-extrabold text-base text-black">${p.creditor}</h4>
+                                        ${p.dueDate ? `<span class="px-2.5 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold"><i class="fa-regular fa-calendar"></i> Vence: ${p.dueDate}</span>` : ''}
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-1">${p.note || 'Sin notas adicionales'}</p>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <div class="px-3.5 py-2 rounded-xl bg-yellow-50/80 border border-yellow-200">
+                                        <span class="block text-[10px] font-bold uppercase text-amber-800">Por Pagar COP</span>
+                                        <span class="font-extrabold text-sm text-amber-900">${formatCurrency(s.COP.balance, 'COP')}</span>
+                                    </div>
+                                    <div class="px-3.5 py-2 rounded-xl bg-neutral-100 border border-neutral-300">
+                                        <span class="block text-[10px] font-bold uppercase text-neutral-700">Por Pagar USD</span>
+                                        <span class="font-extrabold text-sm text-black">${formatCurrency(s.USD.balance, 'USD')}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-4 flex flex-wrap items-center gap-2">
+                                <button type="button" onclick="openPayablePayModal('${p.id}')" class="px-3.5 py-2 rounded-xl bg-black hover:bg-neutral-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs">
+                                    <i class="fa-solid fa-money-bill-transfer"></i>
+                                    <span>Registrar Abono</span>
+                                </button>
+                                <button type="button" onclick="openPayableModal('${p.id}')" class="px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1.5">
+                                    <i class="fa-solid fa-pen"></i>
+                                    <span>Editar</span>
+                                </button>
+                                <button type="button" onclick="deletePayable('${p.id}')" class="px-3 py-2 rounded-xl border border-yellow-300 hover:bg-yellow-50 text-amber-800 text-xs font-semibold flex items-center gap-1.5 ml-auto">
+                                    <i class="fa-solid fa-trash"></i>
+                                    <span>Eliminar</span>
+                                </button>
+                            </div>
+
+                            <details class="mt-3">
+                                <summary class="cursor-pointer text-xs font-semibold text-slate-500 hover:text-black select-none">
+                                    Ver historial de pagos (${txs.length})
+                                </summary>
+                                <div class="mt-2 space-y-1.5">
+                                    ${txHtml || '<p class="text-xs text-slate-400">Sin movimientos registrados.</p>'}
+                                </div>
+                            </details>
+                        </div>
+                    `;
+                }).join('');
+
+            container.innerHTML = `
+                <div class="p-4 sm:px-6 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" onclick="setAdminPayFilter('ALL')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold ${adminPayCurrencyFilter === 'ALL' ? 'bg-yellow-400 text-black' : 'bg-white border border-slate-300 text-slate-600'}">Todas (${payables.length})</button>
+                        <button type="button" onclick="setAdminPayFilter('COP')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold ${adminPayCurrencyFilter === 'COP' ? 'bg-yellow-400 text-black' : 'bg-white border border-slate-300 text-slate-600'}">Deuda COP</button>
+                        <button type="button" onclick="setAdminPayFilter('USD')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold ${adminPayCurrencyFilter === 'USD' ? 'bg-yellow-400 text-black' : 'bg-white border border-slate-300 text-slate-600'}">Deuda USD</button>
+                    </div>
+                    <button type="button" onclick="openPayableModal()" class="px-4 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-500 text-black text-xs font-extrabold shadow-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Nueva Cuenta por Pagar</span>
+                    </button>
+                </div>
+                <div>${cardsHtml}</div>
+            `;
+        }
+
+        function openPayableModal(payableId = null) {
+            const title = document.getElementById('modal-payable-title');
+            const idInput = document.getElementById('payable-form-id');
+            const credInput = document.getElementById('payable-form-creditor');
+            const dueInput = document.getElementById('payable-form-due');
+            const noteInput = document.getElementById('payable-form-note');
+            const initGroup = document.getElementById('payable-initial-amounts-group');
+
+            if (payableId) {
+                const p = payables.find(item => item.id === payableId);
+                if (!p) return;
+                title.textContent = 'Editar Cuenta por Pagar';
+                idInput.value = p.id;
+                credInput.value = p.creditor;
+                dueInput.value = p.dueDate || '';
+                noteInput.value = p.note || '';
+                initGroup.classList.add('hidden');
+            } else {
+                title.textContent = 'Nueva Cuenta por Pagar (Yo debo)';
+                idInput.value = '';
+                credInput.value = '';
+                dueInput.value = '';
+                noteInput.value = '';
+                document.getElementById('payable-form-cop').value = '';
+                document.getElementById('payable-form-usd').value = '';
+                initGroup.classList.remove('hidden');
+            }
+            openModal('modal-payable');
+        }
+
+        function savePayableForm(event) {
+            event.preventDefault();
+            const id = document.getElementById('payable-form-id').value;
+            const creditor = document.getElementById('payable-form-creditor').value.trim();
+            const dueDate = document.getElementById('payable-form-due').value;
+            const note = document.getElementById('payable-form-note').value.trim();
+
+            if (id) {
+                const p = payables.find(item => item.id === id);
+                if (p) {
+                    p.creditor = creditor;
+                    p.dueDate = dueDate;
+                    p.note = note;
+                }
+                showToast('Cuenta por pagar actualizada.', 'success');
+            } else {
+                const initCop = Number(document.getElementById('payable-form-cop').value) || 0;
+                const initUsd = Number(document.getElementById('payable-form-usd').value) || 0;
+                const transactions = [];
+                if (initCop > 0) {
+                    transactions.push({
+                        id: 'ptx-' + Date.now() + '-1',
+                        date: getTodayISO(),
+                        type: 'charge',
+                        currency: 'COP',
+                        amount: initCop,
+                        desc: note || 'Deuda inicial COP'
+                    });
+                }
+                if (initUsd > 0) {
+                    transactions.push({
+                        id: 'ptx-' + Date.now() + '-2',
+                        date: getTodayISO(),
+                        type: 'charge',
+                        currency: 'USD',
+                        amount: initUsd,
+                        desc: note || 'Deuda inicial USD'
+                    });
+                }
+                payables.unshift({
+                    id: 'pay-' + Date.now(),
+                    creditor,
+                    dueDate,
+                    note,
+                    transactions
+                });
+                showToast('Cuenta por pagar registrada.', 'success');
+            }
+
+            saveData();
+            renderAdminDashboard();
+            closeModal('modal-payable');
+        }
+
+        function openPayablePayModal(payableId) {
+            const p = payables.find(item => item.id === payableId);
+            if (!p) return;
+            document.getElementById('pay-payable-id').value = p.id;
+            document.getElementById('modal-payable-pay-subtitle').textContent = `Acreedor: ${p.creditor}`;
+            document.getElementById('pay-payable-currency').value = 'COP';
+            document.getElementById('pay-payable-amount').value = '';
+            document.getElementById('pay-payable-date').value = getTodayISO();
+            document.getElementById('pay-payable-note').value = '';
+            openModal('modal-payable-pay');
+        }
+
+        function savePayablePaymentForm(event) {
+            event.preventDefault();
+            const payableId = document.getElementById('pay-payable-id').value;
+            const currency = document.getElementById('pay-payable-currency').value;
+            const amount = Number(document.getElementById('pay-payable-amount').value);
+            const date = document.getElementById('pay-payable-date').value;
+            const note = document.getElementById('pay-payable-note').value.trim() || 'Abono realizado';
+
+            const p = payables.find(item => item.id === payableId);
+            if (!p || amount <= 0) return;
+
+            p.transactions.push({
+                id: 'ptx-' + Date.now(),
+                date,
+                type: 'payment',
+                currency,
+                amount,
+                desc: note
+            });
+
+            saveData();
+            renderAdminDashboard();
+            closeModal('modal-payable-pay');
+            showToast('Abono registrado en cuenta por pagar.', 'success');
+        }
+
+        function deletePayable(payableId) {
+            payables = payables.filter(item => item.id !== payableId);
+            saveData();
+            renderAdminDashboard();
+            showToast('Cuenta por pagar eliminada.', 'info');
+        }
+
+        // =====================================================================
+        // 9. INITIALIZATION
+        // =====================================================================
+        function initApp() {
+            loadData();
+            renderDemoPinBadges();
+
+            // Check URL parameter ?pin=XXXX
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const urlPin = params.get('pin');
+                if (urlPin && /^\d{4}$/.test(urlPin)) {
+                    const input = document.getElementById('client-pin-input');
+                    if (input) input.value = urlPin;
+                    lookupByPin(urlPin);
+                }
+            } catch (e) {
+                console.warn('No se pudo leer parámetro PIN de URL:', e);
+            }
+        }
+
+        // Boot application safely after DOM is ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+    </script>
+</body>
+</html>
