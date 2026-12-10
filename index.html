@@ -168,6 +168,15 @@
                             <i class="fa-solid fa-user-plus"></i>
                             <span>Registrar Cliente</span>
                         </button>
+                        <button type="button" onclick="exportBackupJSON()" title="Descargar copia de seguridad" class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-all flex items-center gap-1.5">
+                            <i class="fa-solid fa-download"></i>
+                            <span>Exportar Respaldo</span>
+                        </button>
+                        <button type="button" onclick="triggerImportBackup()" title="Restaurar copia de seguridad" class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-all flex items-center gap-1.5">
+                            <i class="fa-solid fa-upload"></i>
+                            <span>Importar Respaldo</span>
+                        </button>
+                        <input type="file" id="backup-file-input" accept=".json,application/json" class="hidden" onchange="handleImportBackupFile(event)">
                         <button type="button" onclick="openChangePasswordModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-all flex items-center gap-1.5">
                             <i class="fa-solid fa-key"></i>
                             <span>Cambiar Clave</span>
@@ -562,7 +571,7 @@
         }
 
         // =====================================================================
-        // 3. LOCAL STORAGE (CLEAN START - NO DEMO DATA)
+        // 3. LOCAL STORAGE & BACKUP EXPORT / IMPORT
         // =====================================================================
         function loadData() {
             try {
@@ -587,27 +596,82 @@
             }
         }
 
+        function exportBackupJSON() {
+            try {
+                const payload = {
+                    app: 'Control de Cuentas y Cobros',
+                    exportedAt: new Date().toISOString(),
+                    receivables,
+                    payables
+                };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `respaldo_cuentas_${getTodayISO()}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('Respaldo descargado correctamente.', 'success');
+            } catch (err) {
+                console.error('Error exportando respaldo:', err);
+                showToast('No se pudo generar el archivo de respaldo.', 'error');
+            }
+        }
+
+        function triggerImportBackup() {
+            const input = document.getElementById('backup-file-input');
+            if (input) {
+                input.value = '';
+                input.click();
+            }
+        }
+
+        function handleImportBackupFile(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed || !Array.isArray(parsed.receivables) || !Array.isArray(parsed.payables)) {
+                        showToast('El archivo seleccionado no es un respaldo válido.', 'error');
+                        return;
+                    }
+                    receivables = parsed.receivables;
+                    payables = parsed.payables;
+                    saveData();
+                    renderAdminDashboard();
+                    showToast(`Respaldo restaurado (${receivables.length} clientes y ${payables.length} cuentas por pagar).`, 'success');
+                } catch (err) {
+                    console.error('Error leyendo respaldo:', err);
+                    showToast('Error al leer el archivo JSON de respaldo.', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
         // =====================================================================
-        // 4. NAVIGATION & MODALS
+        // 4. NAVIGATION & TAB SWITCHING
         // =====================================================================
         function switchMainTab(tab) {
-            const viewClient = document.getElementById('view-client');
-            const viewAdmin = document.getElementById('view-admin');
-            const btnClient = document.getElementById('nav-client-btn');
-            const btnAdmin = document.getElementById('nav-admin-btn');
+            const clientView = document.getElementById('view-client');
+            const adminView = document.getElementById('view-admin');
+            const clientBtn = document.getElementById('nav-client-btn');
+            const adminBtn = document.getElementById('nav-admin-btn');
 
-            if (!viewClient || !viewAdmin || !btnClient || !btnAdmin) return;
+            if (!clientView || !adminView || !clientBtn || !adminBtn) return;
 
             if (tab === 'client') {
-                viewClient.classList.remove('hidden');
-                viewAdmin.classList.add('hidden');
-                btnClient.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 bg-white text-black shadow-sm';
-                btnAdmin.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 text-neutral-300 hover:text-white';
+                clientView.classList.remove('hidden');
+                adminView.classList.add('hidden');
+                clientBtn.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 bg-white text-black shadow-sm';
+                adminBtn.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 text-neutral-300 hover:text-white';
             } else {
-                viewClient.classList.add('hidden');
-                viewAdmin.classList.remove('hidden');
-                btnAdmin.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 bg-white text-black shadow-sm';
-                btnClient.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 text-neutral-300 hover:text-white';
+                clientView.classList.add('hidden');
+                adminView.classList.remove('hidden');
+                adminBtn.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 bg-yellow-400 text-black shadow-sm';
+                clientBtn.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 text-neutral-300 hover:text-white';
                 updateAdminAuthUI();
             }
         }
