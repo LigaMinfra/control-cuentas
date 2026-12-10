@@ -980,14 +980,16 @@
                     const cur = tx.currency === 'USD' ? 'USD' : 'COP';
                     return `
                         <tr class="border-b border-slate-100 hover:bg-slate-50/80 transition-colors">
-                            <td class="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">${escapeHTML(tx.date || '')}</td>
-                            <td class="py-3 px-4 text-xs font-medium text-slate-800">${escapeHTML(tx.description || '')}</td>
-                            <td class="py-3 px-4 text-xs whitespace-nowrap">
+                            <td class="py-3 px-4 text-xs text-slate-500 whitespace-nowrap align-top">${escapeHTML(tx.date || '')}</td>
+                            <td class="py-3 px-4 text-xs text-slate-900 min-w-[160px] align-top">
+                                <span class="font-bold block">${escapeHTML(tx.description || tx.concept || tx.note || 'Movimiento registrado')}</span>
+                            </td>
+                            <td class="py-3 px-4 text-xs whitespace-nowrap align-top">
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isPay ? 'bg-emerald-100 text-emerald-800' : 'bg-yellow-100 text-amber-900'}">
                                     ${isPay ? 'Abono' : 'Cargo'}
                                 </span>
                             </td>
-                            <td class="py-3 px-4 text-xs font-extrabold text-right whitespace-nowrap ${isPay ? 'text-emerald-700' : 'text-slate-900'}">
+                            <td class="py-3 px-4 text-xs font-extrabold text-right whitespace-nowrap align-top ${isPay ? 'text-emerald-700' : 'text-slate-900'}">
                                 ${isPay ? '-' : '+'}${formatMoney(tx.amount, cur)}
                             </td>
                         </tr>
@@ -1062,7 +1064,7 @@
                                 <thead>
                                     <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-extrabold uppercase text-slate-600">
                                         <th class="py-2.5 px-4">Fecha</th>
-                                        <th class="py-2.5 px-4">Concepto</th>
+                                        <th class="py-2.5 px-4">Concepto / Detalle</th>
                                         <th class="py-2.5 px-4">Tipo</th>
                                         <th class="py-2.5 px-4 text-right">Monto</th>
                                     </tr>
